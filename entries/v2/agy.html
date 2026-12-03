@@ -1,0 +1,625 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Tonband V2 · Duett</title>
+<style>
+:root{
+  --bg:#141311;--panel:#1e1c19;--panel2:#272420;--ink:#f4efe6;--muted:#a39b8e;
+  --accent:#e85d35;--accent2:#f0a830;--line:#35312b;--radius:14px;
+  --font:system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;
+  --mono:ui-monospace,SFMono-Regular,Menlo,monospace;
+  --reel-deg:0deg;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{height:100%;background:var(--bg);color:var(--ink);font-family:var(--font);overflow:hidden;-webkit-tap-highlight-color:transparent}
+button{font:inherit;color:inherit;background:none;border:0;cursor:pointer;touch-action:manipulation}
+button:focus-visible,input:focus-visible,[tabindex]:focus-visible{outline:2px solid var(--accent2);outline-offset:2px}
+
+.app{
+  height:100dvh;display:grid;gap:12px;padding:10px;position:relative;
+  background:radial-gradient(circle at 20% 0%,#26211c,var(--bg) 65%);
+}
+
+/* Fold / Hinge Seam for Open Postures */
+:root[data-pose="open-landscape"] .app::after,
+:root[data-pose="open-portrait"] .app::after{
+  content:"";position:absolute;pointer-events:none;z-index:1;
+  background:linear-gradient(90deg,transparent,rgba(255,255,255,.06),rgba(0,0,0,.55),transparent);
+}
+:root[data-pose="open-landscape"] .app::after{
+  top:14px;bottom:14px;left:50%;width:4px;transform:translateX(-50%);border-radius:4px;
+}
+:root[data-pose="open-portrait"] .app::after{
+  left:14px;right:14px;top:var(--fold-y,48%);height:4px;transform:translateY(-50%);border-radius:4px;
+  background:linear-gradient(180deg,transparent,rgba(255,255,255,.06),rgba(0,0,0,.55),transparent);
+}
+
+/* Transport / Deck */
+.deck{
+  background:var(--panel);border:1px solid var(--line);border-radius:var(--radius);
+  padding:12px;display:flex;flex-direction:column;gap:10px;min-height:0;position:relative;
+  box-shadow:0 10px 30px rgba(0,0,0,.45),inset 0 1px 0 rgba(255,255,255,.05);
+}
+.head{display:flex;justify-content:space-between;align-items:center;gap:8px;font-family:var(--mono);font-size:11px;letter-spacing:.08em;color:var(--muted);text-transform:uppercase}
+.head-right{display:inline-flex;align-items:center;gap:8px}
+.scrub-badge{
+  padding:2px 7px;border-radius:999px;background:#35251b;border:1px solid var(--accent);
+  color:var(--accent2);font-size:10px;letter-spacing:.06em;opacity:0;transition:opacity .15s;
+}
+.is-scrubbing .scrub-badge{opacity:1}
+.led{display:inline-flex;align-items:center;gap:6px}
+.led i{width:8px;height:8px;border-radius:50%;background:#4a433b;transition:background .2s,box-shadow .2s}
+.is-playing .led i{background:var(--accent);box-shadow:0 0 8px var(--accent)}
+
+/* Cassette Window & Tactile Reels */
+.cassette{
+  background:linear-gradient(180deg,#2c2823,#221f1b);border:1px solid var(--line);border-radius:11px;padding:10px;
+  display:grid;grid-template-columns:auto 1fr auto;align-items:center;gap:10px;position:relative;overflow:hidden;
+  box-shadow:inset 0 2px 6px rgba(0,0,0,.45);
+}
+.reel{
+  width:48px;height:48px;border-radius:50%;border:2px solid var(--muted);
+  background:repeating-conic-gradient(from 0deg,var(--panel) 0 30deg,#3d372f 30deg 60deg);
+  display:grid;place-items:center;flex-shrink:0;position:relative;
+  cursor:grab;touch-action:none;user-select:none;
+  transform:rotate(var(--reel-deg));
+  transition:border-color .15s,box-shadow .15s;
+}
+.reel:hover{border-color:var(--accent2)}
+.is-scrubbing .reel{cursor:grabbing;border-color:var(--accent);box-shadow:0 0 0 3px rgba(232,93,53,.22)}
+.reel::after{content:"";width:15px;height:15px;border-radius:50%;background:var(--bg);border:2px solid var(--muted)}
+.reel-dot{
+  position:absolute;top:5px;left:50%;width:4px;height:4px;margin-left:-2px;border-radius:50%;background:var(--accent2);
+}
+.is-playing:not(.is-scrubbing) .reel{animation:spin 2.4s linear infinite}
+@keyframes spin{to{transform:rotate(calc(var(--reel-deg) + 360deg))}}
+
+.label-wrap{display:flex;align-items:center;gap:10px;min-width:0}
+canvas.art{width:54px;height:54px;border-radius:7px;border:1px solid var(--line);flex-shrink:0;background:#111}
+.meta{min-width:0}
+.title{font-size:15px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.artist{font-size:13px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin-top:2px}
+.tape-hint{font-family:var(--mono);font-size:10px;color:var(--muted);margin-top:3px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+
+/* Progress & Cue Marker */
+.scrub{display:flex;flex-direction:column;gap:4px}
+.seek-wrap{position:relative;display:flex;align-items:center}
+input[type=range]{
+  width:100%;accent-color:var(--accent);height:24px;background:transparent;cursor:pointer;position:relative;z-index:2;
+}
+.cue-pin{
+  position:absolute;top:50%;width:10px;height:10px;margin:-5px 0 0 -5px;border-radius:50%;
+  background:var(--accent2);border:2px solid var(--bg);box-shadow:0 0 6px rgba(240,168,48,.75);
+  pointer-events:none;z-index:1;display:none;
+}
+.cue-pin.active{display:block}
+.times{display:flex;justify-content:space-between;align-items:center;font-family:var(--mono);font-size:11px;color:var(--muted)}
+.cue-pill{
+  font-family:var(--mono);font-size:10px;padding:2px 7px;border-radius:999px;
+  background:var(--panel2);border:1px solid var(--line);color:var(--muted);
+  min-height:24px;display:inline-flex;align-items:center;gap:4px;
+}
+.cue-pill[data-has-cue="true"]{border-color:var(--accent2);color:var(--accent2);background:#2e2618}
+
+/* Controls */
+.controls{display:flex;align-items:center;justify-content:center;gap:8px}
+.btn{
+  min-width:44px;min-height:44px;padding:0 12px;border-radius:10px;
+  background:var(--panel2);border:1px solid var(--line);display:inline-flex;align-items:center;justify-content:center;gap:6px;
+  font-size:13px;font-weight:600;transition:transform .12s,background .15s,border-color .15s;
+}
+.btn:active{transform:scale(.96)}
+.btn.primary{background:var(--accent);border-color:var(--accent);color:#fff;min-width:124px}
+.btn.cue-btn[aria-pressed="true"]{border-color:var(--accent2);color:var(--accent2);background:#2e2618}
+
+/* Navigation Tabs */
+.tabs{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}
+.tab{
+  min-height:44px;border-radius:9px;background:var(--panel2);border:1px solid var(--line);
+  font-size:12px;font-weight:600;color:var(--muted);display:flex;align-items:center;justify-content:center;
+  transition:background .15s,color .15s,border-color .15s;
+}
+.tab[aria-selected="true"]{background:#332d25;color:var(--ink);border-color:var(--accent2)}
+
+/* Second Area / Drawer */
+.surface{
+  background:var(--panel);border:1px solid var(--line);border-radius:var(--radius);
+  padding:12px;display:flex;flex-direction:column;gap:10px;min-height:0;overflow:hidden;
+  box-shadow:0 10px 30px rgba(0,0,0,.35);
+}
+.surface-head{display:flex;justify-content:space-between;align-items:center;gap:8px;padding-bottom:6px;border-bottom:1px solid var(--line)}
+.surface-title{font-size:13px;font-weight:700;letter-spacing:.04em;text-transform:uppercase;color:var(--accent2)}
+.focus-chip{
+  font-family:var(--mono);font-size:10px;color:var(--muted);
+  background:var(--panel2);border:1px solid var(--line);border-radius:999px;padding:3px 8px;
+  white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:210px;
+}
+.close-btn{min-width:44px;min-height:44px;border-radius:8px;background:var(--panel2);border:1px solid var(--line);font-size:12px;padding:0 10px}
+.scroll{overflow-y:auto;flex:1;min-height:0;padding-right:2px;display:flex;flex-direction:column;gap:8px}
+
+/* Lyrics */
+.lyric-line{
+  font-size:15px;line-height:1.55;color:var(--muted);padding:4px 8px;border-radius:8px;
+  border-left:2px solid transparent;transition:color .15s,background .15s;
+}
+.lyric-line.active{color:var(--ink);font-weight:600;background:#2a241e;border-left-color:var(--accent)}
+.lyric-jump{width:100%;text-align:left}
+
+/* Queue & Collections */
+.item{
+  min-height:48px;padding:8px 10px;border-radius:10px;background:var(--panel2);border:1px solid var(--line);
+  display:flex;justify-content:space-between;align-items:center;gap:10px;text-align:left;width:100%;
+}
+.item[aria-current="true"]{border-color:var(--accent);background:#2d241f}
+.item small{color:var(--muted);font-family:var(--mono);font-size:11px;flex-shrink:0}
+.col-card{
+  padding:11px;border-radius:10px;background:var(--panel2);border:1px solid var(--line);
+  display:flex;flex-direction:column;gap:4px;text-align:left;width:100%;min-height:54px;
+}
+.col-card:hover,.item:hover{border-color:#534b40}
+.col-card strong{font-size:14px}
+.col-card span{font-size:12px;color:var(--muted)}
+.col-detail-head{
+  display:flex;align-items:center;gap:10px;padding:10px;border-radius:10px;
+  background:var(--panel2);border:1px solid var(--line);
+}
+.col-swatch{width:40px;height:40px;border-radius:8px;flex-shrink:0;border:1px solid var(--line)}
+.col-actions{display:flex;gap:8px;align-items:center}
+.back-btn{min-height:44px;padding:0 12px;border-radius:9px;background:var(--panel2);border:1px solid var(--line);font-size:12px;font-weight:600}
+.play-col-btn{min-height:44px;padding:0 12px;border-radius:9px;background:var(--accent);color:#fff;font-size:12px;font-weight:600;flex:1}
+
+.drawer-backdrop{display:none;position:fixed;inset:0;background:rgba(8,7,6,.62);z-index:18}
+
+/* Posture Layouts */
+:root[data-pose="closed-portrait"] .app{grid-template-rows:1fr}
+:root[data-pose="closed-portrait"] .focus-chip{display:none}
+:root[data-pose="closed-portrait"] .surface{
+  position:fixed;left:10px;right:10px;bottom:10px;max-height:72dvh;z-index:20;display:none;
+  box-shadow:0 -12px 36px rgba(0,0,0,.65);
+}
+:root[data-pose="closed-portrait"].drawer-open .surface{display:flex}
+:root[data-pose="closed-portrait"].drawer-open .drawer-backdrop{display:block}
+
+:root[data-pose="open-landscape"] .app{grid-template-columns:minmax(0,1.02fr) minmax(0,1fr);grid-template-rows:1fr;gap:18px}
+:root[data-pose="open-landscape"] .close-btn{display:none}
+
+:root[data-pose="open-portrait"] .app{grid-template-rows:auto minmax(0,1fr);gap:18px}
+:root[data-pose="open-portrait"] .close-btn{display:none}
+
+:root[data-pose="closed-landscape"] .app{grid-template-columns:minmax(0,1.05fr) minmax(0,1fr);grid-template-rows:1fr;gap:10px;padding:8px}
+:root[data-pose="closed-landscape"] .deck{padding:10px;gap:6px}
+:root[data-pose="closed-landscape"] .cassette{padding:7px 8px;gap:8px}
+:root[data-pose="closed-landscape"] .reel{width:36px;height:36px}
+:root[data-pose="closed-landscape"] canvas.art{width:42px;height:42px}
+:root[data-pose="closed-landscape"] .tape-hint{display:none}
+:root[data-pose="closed-landscape"] .close-btn{display:none}
+
+@media (prefers-reduced-motion:reduce){
+  .is-playing:not(.is-scrubbing) .reel{animation:none}
+  *{transition:none!important}
+}
+[hidden]{display:none!important}
+</style>
+</head>
+<body>
+<main class="app" id="app">
+  <section class="deck" aria-label="Abspielgerät">
+    <div class="head">
+      <span>TONBAND · DUETT</span>
+      <span class="head-right">
+        <span class="scrub-badge" id="scrub-badge" aria-live="off">SPULEN</span>
+        <span class="led"><i></i><span id="state-lbl">BEREIT</span></span>
+      </span>
+    </div>
+
+    <div class="cassette" id="cassette">
+      <div class="reel" id="reel-l" role="slider" tabindex="0" aria-label="Linke Bandspule zum Spulen drehen oder Marke setzen" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0">
+        <span class="reel-dot" aria-hidden="true"></span>
+      </div>
+      <div class="label-wrap">
+        <canvas class="art" id="art" width="108" height="108"></canvas>
+        <div class="meta">
+          <div class="title" id="t-title"></div>
+          <div class="artist" id="t-artist"></div>
+          <div class="tape-hint" id="t-spec">Spule drehen zum Spulen · M = Marke</div>
+        </div>
+      </div>
+      <div class="reel" id="reel-r" role="slider" tabindex="0" aria-label="Rechte Bandspule zum Spulen drehen" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0">
+        <span class="reel-dot" aria-hidden="true"></span>
+      </div>
+    </div>
+
+    <div class="scrub">
+      <div class="seek-wrap">
+        <input id="seek" type="range" min="0" max="100" value="0" aria-label="Wiedergabeposition">
+        <span class="cue-pin" id="cue-pin" aria-hidden="true"></span>
+      </div>
+      <div class="times">
+        <span id="t-cur">0:00</span>
+        <button class="cue-pill" id="cue-jump" type="button" data-has-cue="false" aria-label="Zur Bandmarke springen">Keine Marke</button>
+        <span id="t-dur">0:00</span>
+      </div>
+    </div>
+
+    <div class="controls">
+      <button class="btn" id="prev" aria-label="Vorheriger Titel">⏮</button>
+      <button class="btn primary" id="play" aria-label="Wiedergabe umschalten">▶ Wiedergabe</button>
+      <button class="btn" id="next" aria-label="Nächster Titel">⏭</button>
+      <button class="btn cue-btn" id="cue-set" aria-pressed="false" aria-label="Bandmarke an aktueller Stelle setzen oder löschen" title="Bandmarke setzen (M)">★</button>
+    </div>
+
+    <nav class="tabs" role="tablist" aria-label="Bereiche">
+      <button class="tab" role="tab" data-tab="lyrics" aria-selected="true">Text</button>
+      <button class="tab" role="tab" data-tab="queue" aria-selected="false">Warteschlange</button>
+      <button class="tab" role="tab" data-tab="playlists" aria-selected="false">Sammlungen</button>
+    </nav>
+  </section>
+
+  <div class="drawer-backdrop" id="drawer-backdrop" aria-hidden="true"></div>
+
+  <section class="surface" id="surface" aria-live="polite">
+    <div class="surface-head">
+      <h2 class="surface-title" id="s-title">Text</h2>
+      <button class="cue-pill" id="surface-cue" type="button" aria-label="Zur Bandmarke springen" hidden>Bandmarke</button>
+      <span class="focus-chip" id="focus-chip"></span>
+      <button class="close-btn" id="close-drawer" aria-label="Bereich schließen">Schließen</button>
+    </div>
+    <div class="scroll" id="s-body"></div>
+  </section>
+</main>
+
+<script>
+(()=>{
+  const tracks=[
+    {id:0,title:"Nachtschicht 04",artist:"Klara & Das Rauschen",dur:214,spec:"CrO₂ · 92 BPM · Berlin",pal:["#e85d35","#f0a830","#231f1d"],
+     lyrics:["Leise surrt das Magnetband,","Neon spiegelt sich im Glas.","Zwischen zwei Stationen","bleibt die Zeit kurz stehen.","Alles dreht sich weiter,","nur der Takt gehört uns."]},
+    {id:1,title:"Kaltstart am Hafen",artist:"Werkbank Nord",dur:186,spec:"Fe₂O₃ · 108 BPM · Hamburg",pal:["#3b82f6","#93c5fd","#172030"],
+     lyrics:["Nebel über dem Kai,","Motoren atmen tief ein.","Eisen klirrt im Takt,","wir zählen die Takte mit.","Kein Signal von draußen,","nur das Band läuft rund."]},
+    {id:2,title:"Regenfenster",artist:"Mina Tal",dur:242,spec:"Typ IV · 76 BPM · Leipzig",pal:["#10b981","#a7f3d0","#132620"],
+     lyrics:["Tropfen zeichnen Linien,","auf warmes Holz und Stein.","Jeder Ton ein Echo,","aus einem anderen Raum."]},
+    {id:3,title:"Spule B",artist:"Studio Mitte",dur:198,spec:"CrO₂ · 116 BPM · Köln",pal:["#d946ef","#f5d0fe","#28162b"],
+     lyrics:["Umdrehung für Umdrehung,","wird aus Stille ein Bild.","Bis die letzte Sekunde","leise ausklingt."]},
+    {id:4,title:"Gleisdreieck Spät",artist:"Beton & Band",dur:228,spec:"Typ II · 88 BPM · Berlin",pal:["#f59e0b","#fde68a","#241a10"],
+     lyrics:["Letzte Bahn nach Westen,","Gelbes Licht auf nassem Stahl.","Im Kopfhörer rauscht der Wind,","und trägt uns durch die Nacht."]},
+    {id:5,title:"Kellerstudio 12",artist:"Taktgeber Ost",dur:174,spec:"Fe₂O₃ · 122 BPM · Dresden",pal:["#ec4899","#fbcfe8","#291320"],
+     lyrics:["Zwei Spuren auf dem Tisch,","ein warmes Summen im Raum.","Wir spulen noch einmal zurück,","bis jeder Einsatz sitzt."]}
+  ];
+
+  const collections=[
+    {id:0,name:"Nachtschicht · 04",desc:"Späte Bänder für ruhige Fahrten",note:"Aufgenommen zwischen 23:00 und 04:00 Uhr auf Chromdioxid.",pal:["#e85d35","#231f1d"],items:[0,4,3]},
+    {id:1,name:"Kaltstart · 82",desc:"Analoge Skizzen aus dem Norden",note:"Trockene Drum-Maschinen und Hafenrauschen.",pal:["#3b82f6","#172030"],items:[1,5,0]},
+    {id:2,name:"Regenfenster",desc:"Klavier, Rauschen und Regen",note:"Ruhige Bänder für das Sofa und geöffnete Fenster.",pal:["#10b981","#132620"],items:[2,3,4]}
+  ];
+
+  const st={
+    idx:0,
+    playing:false,
+    sec:42,
+    tab:"lyrics",
+    drawer:false,
+    manualPose:false,
+    activeCollection:null,
+    cues:{},
+    reelDeg:0,
+    scrubbing:false
+  };
+
+  const $=s=>document.querySelector(s);
+  const fmt=s=>`${Math.floor(s/60)}:${String(Math.floor(s%60)).padStart(2,"0")}`;
+  const isClosedPortrait=()=>document.documentElement.dataset.pose==="closed-portrait";
+
+  function detectPose(){
+    if(st.manualPose)return;
+    const w=innerWidth,h=innerHeight;
+    let p="closed-portrait";
+    if(w>h&&w>=680&&h>=515)p="open-landscape";
+    else if(w>=545&&h>w)p="open-portrait";
+    else if(w>h)p="closed-landscape";
+    document.documentElement.dataset.pose=p;
+    updateFoldLine();
+  }
+
+  function updateFoldLine(){
+    if(document.documentElement.dataset.pose!=="open-portrait")return;
+    const deck=$(".deck");
+    if(deck){
+      const y=deck.offsetTop+deck.offsetHeight+9;
+      document.documentElement.style.setProperty("--fold-y",y+"px");
+    }
+  }
+
+  function drawArt(pal){
+    const c=$("#art"),x=c.getContext("2d"),w=c.width,h=c.height;
+    x.fillStyle=pal[2];x.fillRect(0,0,w,h);
+    x.fillStyle=pal[0];x.beginPath();x.arc(w*.62,h*.42,w*.34,0,Math.PI*2);x.fill();
+    x.fillStyle=pal[1];x.fillRect(10,h*.68,w-20,10);
+    x.strokeStyle="#f4efe6";x.lineWidth=3;x.strokeRect(6,6,w-12,h-12);
+  }
+
+  function syncProgressUI(){
+    const t=tracks[st.idx];
+    $("#seek").max=t.dur;
+    $("#seek").value=st.sec;
+    $("#t-cur").textContent=fmt(st.sec);
+    $("#t-dur").textContent=fmt(t.dur);
+
+    const pct=Math.round((st.sec/t.dur)*100);
+    ["#reel-l","#reel-r"].forEach(sel=>{
+      const r=$(sel);
+      r.setAttribute("aria-valuenow",pct);
+      r.setAttribute("aria-valuetext",`${fmt(st.sec)} von ${fmt(t.dur)}`);
+    });
+    document.documentElement.style.setProperty("--reel-deg",`${Math.round(st.reelDeg)}deg`);
+
+    const cue=st.cues[st.idx];
+    const pin=$("#cue-pin");
+    const jump=$("#cue-jump");
+    const surfaceCue=$("#surface-cue");
+    surfaceCue.hidden=typeof st.cues[st.idx]!=="number";
+    if(!surfaceCue.hidden)surfaceCue.textContent=`Marke ${fmt(st.cues[st.idx])}`;
+    const cueBtn=$("#cue-set");
+    if(typeof cue==="number"){
+      pin.classList.add("active");
+      pin.style.left=`${(cue/t.dur)*100}%`;
+      jump.dataset.hasCue="true";
+      jump.textContent=`★ Marke ${fmt(cue)}`;
+      cueBtn.setAttribute("aria-pressed","true");
+    }else{
+      pin.classList.remove("active");
+      jump.dataset.hasCue="false";
+      jump.textContent="Keine Marke";
+      cueBtn.setAttribute("aria-pressed","false");
+    }
+
+    if(st.tab==="lyrics"){
+      const lines=document.querySelectorAll("#s-body .lyric-line");
+      const active=Math.min(t.lyrics.length-1,Math.floor((st.sec/t.dur)*t.lyrics.length));
+      lines.forEach((el,i)=>el.classList.toggle("active",i===active));
+    }
+  }
+
+  function render(){
+    const t=tracks[st.idx];
+    $("#app").classList.toggle("is-playing",st.playing);
+    $("#app").classList.toggle("is-scrubbing",st.scrubbing);
+    $("#state-lbl").textContent=st.playing?"LÄUFT":"PAUSE";
+    $("#play").textContent=st.playing?"⏸ Pause":"▶ Wiedergabe";
+    $("#t-title").textContent=t.title;
+    $("#t-artist").textContent=t.artist;
+    $("#focus-chip").textContent=t.spec;
+    drawArt(t.pal);
+
+    document.querySelectorAll(".tab").forEach(b=>b.setAttribute("aria-selected",String(b.dataset.tab===st.tab)));
+    document.documentElement.classList.toggle("drawer-open",st.drawer);
+    $("#surface").hidden=isClosedPortrait()&&!st.drawer;
+
+    const body=$("#s-body"),stitle=$("#s-title");
+    body.innerHTML="";
+
+    if(st.tab==="lyrics"){
+      stitle.textContent="Text";
+      const active=Math.min(t.lyrics.length-1,Math.floor((st.sec/t.dur)*t.lyrics.length));
+      t.lyrics.forEach((line,i)=>{
+        const b=document.createElement("button");
+        b.type="button";
+        b.className="lyric-line lyric-jump"+(i===active?" active":"");
+        b.textContent=line;
+        b.title="Zu dieser Textzeile springen";
+        b.onclick=()=>{
+          st.sec=Math.round((i/t.lyrics.length)*t.dur);
+          st.reelDeg+=45;
+          syncProgressUI();
+        };
+        body.appendChild(b);
+      });
+    }else if(st.tab==="queue"){
+      stitle.textContent="Warteschlange";
+      tracks.forEach((tr,i)=>{
+        const b=document.createElement("button");
+        b.type="button";
+        b.className="item";
+        b.setAttribute("aria-current",i===st.idx?"true":"false");
+        b.innerHTML=`<span><strong>${tr.title}</strong><br><small>${tr.artist}</small></span><small>${fmt(tr.dur)}</small>`;
+        b.onclick=()=>{st.idx=i;st.sec=0;st.playing=true;render();};
+        body.appendChild(b);
+      });
+    }else{
+      stitle.textContent="Sammlungen";
+      if(st.activeCollection!==null){
+        const col=collections[st.activeCollection];
+        const head=document.createElement("div");
+        head.className="col-detail-head";
+        head.innerHTML=`<span class="col-swatch" style="background:linear-gradient(135deg,${col.pal[0]},${col.pal[1]})"></span><div><strong>${col.name}</strong><br><span style="font-size:12px;color:var(--muted)">${col.note}</span></div>`;
+        body.appendChild(head);
+
+        const actions=document.createElement("div");
+        actions.className="col-actions";
+        const back=document.createElement("button");
+        back.type="button";back.className="back-btn";back.textContent="← Alle";
+        back.onclick=()=>{st.activeCollection=null;render();};
+        const playAll=document.createElement("button");
+        playAll.type="button";playAll.className="play-col-btn";playAll.textContent="▶ Sammlung starten";
+        playAll.onclick=()=>{st.idx=col.items[0];st.sec=0;st.playing=true;render();};
+        actions.append(back,playAll);
+        body.appendChild(actions);
+
+        col.items.forEach(trackIdx=>{
+          const tr=tracks[trackIdx];
+          const row=document.createElement("button");
+          row.type="button";
+          row.className="item";
+          row.setAttribute("aria-current",trackIdx===st.idx?"true":"false");
+          row.innerHTML=`<span><strong>${tr.title}</strong><br><small>${tr.artist}</small></span><small>${fmt(tr.dur)}</small>`;
+          row.onclick=()=>{st.idx=trackIdx;st.sec=0;st.playing=true;render();};
+          body.appendChild(row);
+        });
+      }else{
+        collections.forEach((c,ci)=>{
+          const b=document.createElement("button");
+          b.type="button";
+          b.className="col-card";
+          const total=c.items.reduce((acc,id)=>acc+tracks[id].dur,0);
+          b.innerHTML=`<strong>${c.name}</strong><span>${c.desc} · ${c.items.length} Titel (${fmt(total)})</span>`;
+          b.onclick=()=>{st.activeCollection=ci;render();};
+          body.appendChild(b);
+        });
+      }
+    }
+
+    syncProgressUI();
+    updateFoldLine();
+  }
+
+  function scrubBy(deltaSec,degDelta){
+    const t=tracks[st.idx];
+    const next=Math.max(0,Math.min(t.dur,st.sec+deltaSec));
+    const applied=next-st.sec;
+    st.sec=next;
+    st.reelDeg+=degDelta!==undefined?degDelta:applied*8;
+    const sign=applied>=0?"+":"";
+    $("#scrub-badge").textContent=`SPULEN ${sign}${Math.round(applied)}s`;
+    syncProgressUI();
+  }
+
+  function toggleCue(){
+    if(typeof st.cues[st.idx]==="number"){
+      delete st.cues[st.idx];
+    }else{
+      st.cues[st.idx]=st.sec;
+    }
+    syncProgressUI();
+  }
+
+  /* Tactile Reel Pointer & Keyboard Interaction */
+  let scrubTimer=null;
+  function showScrubFlash(text){
+    st.scrubbing=true;
+    $("#app").classList.add("is-scrubbing");
+    $("#scrub-badge").textContent=text;
+    clearTimeout(scrubTimer);
+    scrubTimer=setTimeout(()=>{
+      st.scrubbing=false;
+      $("#app").classList.remove("is-scrubbing");
+    },900);
+  }
+
+  function attachReel(el){
+    let dragging=false,lastX=0,accum=0;
+    el.addEventListener("pointerdown",e=>{
+      dragging=true;lastX=e.clientX;accum=0;
+      el.setPointerCapture(e.pointerId);
+      st.scrubbing=true;
+      $("#app").classList.add("is-scrubbing");
+      $("#scrub-badge").textContent="SPULEN 0s";
+    });
+    el.addEventListener("pointermove",e=>{
+      if(!dragging)return;
+      const dx=e.clientX-lastX;
+      lastX=e.clientX;
+      accum+=dx;
+      const secStep=Math.trunc(accum/6);
+      if(secStep!==0){
+        accum-=secStep*6;
+        scrubBy(secStep,dx*2.2);
+      }else{
+        st.reelDeg+=dx*2.2;
+        document.documentElement.style.setProperty("--reel-deg",`${Math.round(st.reelDeg)}deg`);
+      }
+    });
+    const endDrag=()=>{
+      if(!dragging)return;
+      dragging=false;
+      st.scrubbing=false;
+      $("#app").classList.remove("is-scrubbing");
+    };
+    el.addEventListener("pointerup",endDrag);
+    el.addEventListener("pointercancel",endDrag);
+    el.addEventListener("keydown",e=>{
+      if(e.key==="ArrowRight"||e.key==="ArrowUp"){
+        e.preventDefault();
+        const step=e.shiftKey?15:5;
+        scrubBy(step,step*12);
+        showScrubFlash(`SPULEN +${step}s`);
+      }else if(e.key==="ArrowLeft"||e.key==="ArrowDown"){
+        e.preventDefault();
+        const step=e.shiftKey?15:5;
+        scrubBy(-step,-step*12);
+        showScrubFlash(`SPULEN -${step}s`);
+      }else if(e.key==="Enter"||e.key===" "||e.key.toLowerCase()==="m"){
+        e.preventDefault();
+        toggleCue();
+        showScrubFlash(typeof st.cues[st.idx]==="number"?"MARKE GESETZT":"MARKE GELÖSCHT");
+      }
+    });
+  }
+
+  attachReel($("#reel-l"));
+  attachReel($("#reel-r"));
+
+  $("#play").onclick=()=>{st.playing=!st.playing;render();};
+  $("#prev").onclick=()=>{st.idx=(st.idx-1+tracks.length)%tracks.length;st.sec=0;render();};
+  $("#next").onclick=()=>{st.idx=(st.idx+1)%tracks.length;st.sec=0;render();};
+  $("#seek").oninput=e=>{st.sec=+e.target.value;st.reelDeg+=12;syncProgressUI();};
+  $("#cue-set").onclick=()=>{toggleCue();showScrubFlash(typeof st.cues[st.idx]==="number"?"MARKE GESETZT":"MARKE GELÖSCHT");};
+  $("#cue-jump").onclick=()=>{
+    const cue=st.cues[st.idx];
+    if(typeof cue==="number"){
+      st.sec=cue;
+      st.reelDeg+=30;
+      syncProgressUI();
+      showScrubFlash(`MARKE ${fmt(cue)}`);
+    }else{
+      toggleCue();
+      showScrubFlash("MARKE GESETZT");
+    }
+  };
+
+  $("#surface-cue").onclick=()=>$("#cue-jump").click();
+  $("#close-drawer").onclick=()=>{st.drawer=false;render();};
+  $("#drawer-backdrop").onclick=()=>{st.drawer=false;render();};
+
+  document.querySelectorAll(".tab").forEach(b=>b.onclick=()=>{
+    const same=st.tab===b.dataset.tab;
+    if(isClosedPortrait()){
+      if(st.drawer&&same){st.drawer=false;}
+      else{st.tab=b.dataset.tab;st.drawer=true;}
+    }else{
+      st.tab=same&&b.dataset.tab==="lyrics"?"queue":b.dataset.tab;
+      st.drawer=!(same&&b.dataset.tab==="lyrics");
+    }
+    render();
+  });
+
+  window.addEventListener("keydown",e=>{
+    if(e.target.tagName==="INPUT"||e.target.tagName==="TEXTAREA")return;
+    if(e.key.toLowerCase()==="m"){
+      e.preventDefault();
+      toggleCue();
+      showScrubFlash(typeof st.cues[st.idx]==="number"?"MARKE GESETZT":"MARKE GELÖSCHT");
+    }
+  });
+
+  setInterval(()=>{
+    if(!st.playing||st.scrubbing)return;
+    st.sec++;
+    if(st.sec>=tracks[st.idx].dur){st.sec=0;st.idx=(st.idx+1)%tracks.length;}
+    syncProgressUI();
+  },1000);
+
+  window.addEventListener("message",e=>{
+    if(e.source===window.parent&&e.data?.type==="duett:posture"&&/^(open|closed)-(portrait|landscape)$/.test(e.data.pose)){
+      st.manualPose=true;
+      document.documentElement.dataset.pose=e.data.pose;
+      render();
+    }
+  });
+
+  window.addEventListener("resize",()=>{detectPose();render();});
+  detectPose();
+  render();
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,227 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Nachtarchiv V2 · Musik Duett</title>
+<style>
+:root{color-scheme:dark;--room:#111e26;--panel:#172c34;--ink:#f3ecdb;--dim:#b3c9c7;--mint:#a7ead1;--gold:#ffcc84}
+*{box-sizing:border-box}body{margin:0;background:var(--room);color:var(--ink);font:15px system-ui,sans-serif}
+button,input{font:inherit}button{color:inherit;cursor:pointer}button:focus-visible,input:focus-visible{outline:2px solid var(--mint);outline-offset:3px}
+button{border:1px solid #5b807d7a;background:#13232d;border-radius:9px;min-height:44px;padding:0 12px}
+button[aria-pressed=true]{background:var(--mint);color:#142925;border-color:transparent}
+main{min-height:100dvh;display:grid;padding:20px;gap:16px;background:radial-gradient(ellipse at 42% 0%,#2d4d4d,transparent 58%),linear-gradient(155deg,#152833,#0c161e)}
+.head{display:flex;align-items:center;justify-content:space-between}.head h1{margin:0;font:500 24px Georgia,serif;letter-spacing:-.04em}.meter{height:13px;width:62px;background:repeating-linear-gradient(90deg,var(--mint) 0 3px,transparent 3px 7px);mask-image:linear-gradient(90deg,#000 35%,transparent)}
+.player{display:grid;gap:14px;min-width:0;align-content:start}
+.deck{position:relative;display:grid;place-items:center;aspect-ratio:1;padding:6%;border:1px solid #68969370;border-radius:14px;overflow:hidden;background:repeating-linear-gradient(5deg,#233e4433 0 1px,transparent 1px 5px),linear-gradient(145deg,#2c4c51,#0d1e27);box-shadow:inset 0 1px 0 #b8e3d367,0 12px 25px #0004}
+.deck::before{content:"";position:absolute;inset:8px;border:1px solid #afdfd329;border-radius:9px;pointer-events:none}
+.disc{--art:#dd854d;position:relative;display:grid;place-items:center;aspect-ratio:1;width:90%;padding:0;border:2px solid #78979388;border-radius:50%;background:repeating-radial-gradient(circle,#243b40 0 1px,#14232b 2px 6px);box-shadow:0 7px 15px #0009,inset 0 0 18px #000}
+.disc:before{content:"";position:absolute;inset:0;border-radius:50%;background:conic-gradient(from 6deg,transparent 5%,#a1cfc339 13%,transparent 23% 60%,#a1cfc333 68%,transparent 80%);pointer-events:none}
+.label{width:38%;aspect-ratio:1;border-radius:50%;display:grid;place-items:center;background:radial-gradient(circle at center,#203b43 0 4%,transparent 5%),repeating-radial-gradient(circle at 27% 68%,#242c40 0 4px,var(--art) 5px 7px,#244557 8px 13px);border:1px solid var(--art);box-shadow:0 0 0 4px #0006}
+.playing .label{animation:spin 12s linear infinite}@keyframes spin{to{transform:rotate(360deg)}}
+.arm{position:absolute;top:15%;right:8%;width:7px;height:53%;transform:rotate(19deg);transform-origin:top;background:linear-gradient(90deg,#583e31,var(--gold),#a96d4d);border-radius:8px;box-shadow:2px 4px 5px #000a;pointer-events:none;transition:transform .28s}
+.arm::before{content:"";position:absolute;top:-9px;left:-9px;width:25px;height:25px;border:1px solid #ffdcaa;border-radius:50%;background:radial-gradient(circle,#fff0c1,#a5755a 65%);box-shadow:0 3px 6px #0008}
+.lifted .arm{transform:rotate(-4deg)}
+.track h2{margin:0;font:500 clamp(29px,6.1vw,43px)/1.02 Georgia,serif;letter-spacing:-.045em}.track p{margin:4px 0 0;color:var(--dim)}
+.scrub{width:100%;margin:12px 0 0;accent-color:var(--mint);height:22px}.times{display:flex;justify-content:space-between;color:var(--dim);font-size:12px;font-variant-numeric:tabular-nums}
+.controls{display:grid;grid-template-columns:1fr 1.5fr 1fr;gap:8px}.controls button{font-size:18px}.controls #play{background:var(--mint);color:#102d29;font-weight:650}
+nav{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:7px}
+aside{min-width:0;border:1px solid #597d796f;border-radius:14px;background:#142b36b8;padding:17px}
+aside h2{font:26px Georgia,serif;margin:0 0 12px}aside p{color:var(--dim);margin:7px 0;font-size:14px}aside blockquote{margin:22px 0;color:var(--gold);font:clamp(22px,4vw,34px)/1.22 Georgia,serif}
+.choices{display:grid;gap:7px}.choices button{text-align:left;min-width:0}
+.collections button{padding:10px;min-height:70px;background:linear-gradient(110deg,#37545a,#1a303d);font:19px Georgia,serif}
+body:has(aside[hidden]) main{align-content:start}
+:root[data-pose=open-landscape] main{grid-template-columns:minmax(0,1fr) minmax(0,.84fr);align-content:start;padding:clamp(12px,3vw,25px);gap:15px clamp(8px,2.4vw,20px)}
+:root[data-pose=open-landscape] .head{grid-column:1/-1}
+:root[data-pose=open-landscape] .deck{max-width:clamp(170px,calc(100dvh - 350px),350px);width:100%;justify-self:center}
+:root[data-pose=open-portrait] main{grid-template-columns:minmax(0,1fr) minmax(0,.75fr);padding:24px}
+:root[data-pose=open-portrait] .head{grid-column:1/-1}
+:root[data-pose=open-portrait] .deck{margin-top:42px}
+:root[data-pose=open-portrait] aside{margin-top:42px;align-self:stretch}
+@media(max-height:500px) and (min-width:580px){
+ main{padding:12px 17px;gap:9px}.player{grid-template-columns:minmax(155px,.8fr) minmax(0,1fr);gap:10px 18px}.deck{grid-row:1/5;max-width:min(100%,290px)}
+}
+.panel-close{float:right;margin-left:10px}
+@media(max-width:545px){
+ nav button{padding:0 5px}.deck{max-width:330px;width:100%;justify-self:center}
+ :root[data-pose=closed-portrait] aside{position:fixed;z-index:2;inset:auto 12px 12px;max-height:53dvh;overflow:auto;background:#182f3a;box-shadow:0 -8px 32px #0008}
+}
+@media(max-width:545px){
+ :root[data-pose^=open] main{padding:10px;gap:10px}
+ :root[data-pose^=open] aside{padding:8px;overflow-wrap:anywhere}
+ :root[data-pose^=open] .controls button{font-size:12px;padding:0 3px}
+ :root[data-pose^=open] nav{grid-template-columns:1fr}
+}
+@media(prefers-reduced-motion:reduce){*,*::before{animation:none!important;transition:none!important}}
+
+.disc{touch-action:none;cursor:grab}
+.disc:active{cursor:grabbing}
+.disc .label{transform:rotate(var(--turn,0deg))}
+.disc .cue{position:absolute;inset:5px;border-radius:50%;pointer-events:none;background:conic-gradient(from -1deg,#ffcc84 0 2deg,transparent 2deg);transform:rotate(var(--cue,0deg));mask-image:radial-gradient(transparent 65%,#000 67%)}
+.deck.scrubbing .label{animation:none}
+.deck.scrubbing{border-color:var(--gold)}
+.arm-control{position:absolute;right:4%;bottom:4%;min-height:44px;background:#13272eeb;font-size:12px;padding:0 10px}
+.arm-control[aria-pressed=true]{background:var(--gold);color:#2c2420}
+.inscription{margin:0;color:var(--dim);font-size:12px}
+aside .sleeve-tracks{margin-top:7px}
+aside .note{font-size:12px;margin:0 0 12px}
+aside .sleeves{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.sleeve{--pigment:#dd854d;min-width:0;padding:0;display:grid;justify-items:stretch;overflow:hidden;text-align:left;background:#182a32}
+.sleeve span:first-child{display:block;aspect-ratio:1.04;background:repeating-radial-gradient(circle at 30% 65%,#203947 0 7px,var(--pigment) 8px 11px,#31575c 13px 20px)}
+.sleeve:nth-child(2){--pigment:#bfafcf}
+.sleeve:nth-child(2) span:first-child{background:repeating-linear-gradient(130deg,var(--pigment) 0 3px,#555171 5px 16px,#263944 17px 25px)}
+.sleeve span:last-child{padding:9px 7px;font:17px/1.1 Georgia,serif}
+.choices [aria-current]{border-color:var(--mint)}
+@media(max-width:370px){.arm-control{font-size:11px}}
+</style>
+</head>
+<body>
+<main>
+<header class="head"><h1>Nachtarchiv</h1><span class="meter" aria-hidden="true"></span></header>
+<section class="player" aria-label="Wiedergabe">
+<div class="deck lifted" id="deck"><button class="disc" id="disc" aria-label="Platte" aria-describedby="gesture"><span class="label"></span><span class="cue"></span></button><span class="arm" aria-hidden="true"></span><button id="needle" class="arm-control" aria-pressed="true">Nadel absetzen</button></div>
+<div class="track"><p class="inscription" id="gesture">Zieh entlang der Rille, um zu spulen.</p><h2 id="song"></h2><p id="artist"></p>
+<input class="scrub" id="progress" type="range" min="0" max="238" value="69" aria-label="Position">
+<div class="times"><span id="position">1:09</span><span>3:58</span></div></div>
+<div class="controls"><button id="prev" aria-label="Vorheriger Titel">«</button><button id="play">Abspielen</button><button id="next" aria-label="Nächster Titel">»</button></div>
+<nav aria-label="Ansicht"><button data-panel="lyrics">Lyrics</button><button data-panel="queue">Queue</button><button data-panel="playlists">Playlists</button></nav>
+</section>
+<aside id="panel" aria-live="polite" hidden></aside>
+</main>
+<script>
+const tracks=[["Blaue Stunde","Mira Voss","#dd854d"],["Stadt aus Glas","Faro","#75bfc8"],["Letzter Zug","Lichtspur","#d1a2e3"]];
+const $=s=>document.querySelector(s);
+const allowed=["open-portrait","open-landscape","closed-portrait","closed-landscape"];
+let current=0, playing=false, opened=null, selected=false, simulated=false;
+let scrub=null, suppressClick=false, sleeveIndex=null;
+function setTrack(index) {
+  current=(index+tracks.length)%tracks.length;
+  const [name,artist,color]=tracks[current];
+  $("#song").textContent=name; $("#artist").textContent=artist;
+  $("#disc").style.setProperty("--art",color);
+  $("#progress").value=0;
+  showPosition();
+  updatePanel();
+}
+function showPosition(){
+  const time=Number($("#progress").value);
+  $("#position").textContent=Math.floor(time/60)+":"+String(time%60).padStart(2,"0");
+  $("#disc").style.setProperty("--cue",time/238*360+"deg");
+  $("#disc").style.setProperty("--turn",time*3+"deg");
+}
+function togglePlay(){
+  playing=!playing;
+  $("#deck").classList.toggle("playing",playing);
+  $("#deck").classList.toggle("lifted",!playing);
+  $("#play").textContent=playing?"Pause":"Abspielen";
+  $("#needle").textContent=playing?"Nadel heben":"Nadel absetzen";
+  $("#needle").setAttribute("aria-pressed",String(!playing));
+}
+function wide(){
+  const pose=document.documentElement.dataset.pose;
+  return pose?pose.startsWith("open"):innerWidth>=600&&innerHeight>=500;
+}
+function updatePanel(){
+  const type=selected?opened:(wide()?"playlists":null);
+  const panel=$("#panel");
+  document.querySelectorAll("[data-panel]").forEach(b=>b.setAttribute("aria-pressed",b.dataset.panel===type));
+  panel.hidden=!type;
+  if(!type)return;
+  if(type==="lyrics"){
+    panel.innerHTML="<h2>Lyrics</h2><p>Beispieltext</p><blockquote>Die Fenster sammeln Licht.<br>Wir fahren durch die blaue Stunde.</blockquote>";
+  } else if(type==="queue") {
+    panel.innerHTML="<h2>Queue</h2><div class='choices'></div>";
+    tracks.forEach(([name,artist],i)=>{
+      const button=document.createElement("button");
+      button.textContent=name+" · "+artist;
+      if(i===current)button.setAttribute("aria-current","true");
+      button.onclick=()=>setTrack(i);
+      panel.lastChild.append(button);
+    });
+  } else {
+    if(sleeveIndex===null){
+      panel.innerHTML="<h2>Hüllenwand</h2><p class='note'>Blättere durch deine Sammlungen.</p><div class='collections sleeves'><button class='sleeve' data-sleeve='0'><span aria-hidden='true'></span><span>Späte Straßen</span></button><button class='sleeve' data-sleeve='1'><span aria-hidden='true'></span><span>Nach dem Regen</span></button></div>";
+      panel.querySelectorAll("[data-sleeve]").forEach(b=>b.onclick=()=>{sleeveIndex=Number(b.dataset.sleeve);updatePanel()});
+    }else{
+      const names=["Späte Straßen","Nach dem Regen"];
+      const trackIDs=[[0,1],[2,1]][sleeveIndex];
+      panel.innerHTML="<h2></h2><button class='sleeve-back'>‹ Hüllenwand</button><div class='choices sleeve-tracks'></div>";
+      panel.querySelector("h2").textContent=names[sleeveIndex];
+      panel.querySelector(".sleeve-back").onclick=()=>{sleeveIndex=null;updatePanel()};
+      for(const id of trackIDs){
+        const button=document.createElement("button");
+        button.textContent=tracks[id][0]+" · "+tracks[id][1];
+        button.onclick=()=>{selected=true;opened="queue";setTrack(id)};
+        panel.lastChild.append(button);
+      }
+    }
+  }
+  const close=document.createElement("button");
+  close.className="panel-close";
+  close.textContent="Schließen";
+  close.onclick=()=>{opened=null;selected=true;updatePanel()};
+  panel.prepend(close);
+}
+$("#play").onclick=togglePlay;
+$("#needle").onclick=togglePlay;
+const disc=$("#disc");
+function angle(event){
+  const box=disc.getBoundingClientRect();
+  return Math.atan2(event.clientY-box.top-box.height/2,event.clientX-box.left-box.width/2);
+}
+disc.addEventListener("pointerdown",event=>{
+  if(!event.isPrimary||event.button!==0)return;
+  suppressClick=false;
+  scrub={id:event.pointerId,angle:angle(event),delta:0,position:Number($("#progress").value),moved:false};
+  disc.setPointerCapture(event.pointerId);
+});
+disc.addEventListener("pointermove",event=>{
+  if(!scrub||event.pointerId!==scrub.id)return;
+  const next=angle(event);
+  const step=Math.atan2(Math.sin(next-scrub.angle),Math.cos(next-scrub.angle));
+  scrub.delta+=step;
+  scrub.angle=next;
+  if(Math.abs(scrub.delta)>.09)scrub.moved=true;
+  if(!scrub.moved)return;
+  $("#deck").classList.add("scrubbing");
+  $("#progress").value=Math.max(0,Math.min(238,Math.round(scrub.position+scrub.delta*36)));
+  showPosition();
+});
+function endScrub(event){
+  if(!scrub||event.pointerId!==scrub.id)return;
+  suppressClick=scrub.moved||event.type==="pointercancel";
+  scrub=null;
+  $("#deck").classList.remove("scrubbing");
+}
+disc.addEventListener("pointerup",endScrub);
+disc.addEventListener("pointercancel",endScrub);
+disc.addEventListener("click",event=>{
+  if(event.detail===0||!suppressClick)togglePlay();
+  suppressClick=false;
+});
+$("#next").onclick=()=>setTrack(current+1);
+$("#prev").onclick=()=>setTrack(current-1);
+$("#progress").oninput=showPosition;
+document.querySelectorAll("[data-panel]").forEach(b=>b.onclick=()=>{
+  opened=b.getAttribute("aria-pressed")==="true"?null:b.dataset.panel;
+  selected=true; updatePanel();
+});
+window.addEventListener("message",e=>{
+  if(e.source!==window.parent || e.data?.type!=="duett:posture" || !allowed.includes(e.data.pose))return;
+  simulated=true;
+  document.documentElement.dataset.pose=e.data.pose;
+  updatePanel();
+});
+function detectPose(){
+  if(!simulated){
+    const landscape=innerWidth>innerHeight;
+    const open=landscape?innerHeight>=515:innerWidth>=545;
+    document.documentElement.dataset.pose=(open?"open-":"closed-")+(landscape?"landscape":"portrait");
+  }
+  updatePanel();
+}
+window.addEventListener("resize",detectPose);
+detectPose();
+setTrack(0); $("#progress").value=69; showPosition();
+</script>
+</body>
+</html>

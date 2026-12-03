@@ -1,0 +1,182 @@
+<!doctype html>
+<html lang="de" data-pose="closed-portrait">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Nachtfalter · Klappkassette</title>
+<style>
+*{box-sizing:border-box}
+html,body{height:100%}
+body{margin:0;padding:10px;display:grid;place-items:center;overflow:hidden;
+background:radial-gradient(115% 95% at 50% -10%,#3a2d22,#0b0908 70%);
+color:#f3e8d6;font:15px/1.45 system-ui,-apple-system,"Segoe UI",sans-serif;-webkit-font-smoothing:antialiased}
+.deck{position:relative;width:100%;max-width:560px;height:100%;max-height:820px;display:grid;gap:10px;grid-template-rows:minmax(0,1fr)}
+.player{display:flex;flex-direction:column;gap:9px;min-height:0;padding:12px;border:1px solid #3d332c;border-radius:20px;
+background:linear-gradient(180deg,#2d2622,#191514);box-shadow:0 18px 40px #0009}
+.brand{display:flex;align-items:center;gap:8px;font-size:10px;letter-spacing:.18em;text-transform:uppercase;color:#a3907c}
+.brand b{color:#dcc7a8;font-weight:600}
+.brand .tag{margin-left:auto;letter-spacing:.1em;opacity:.8}
+.led{width:7px;height:7px;border-radius:50%;background:#6a5b4c;box-shadow:0 0 0 2px #00000055}
+.playing .led{background:#f0b45f;box-shadow:0 0 8px #f0b45f}
+.shell{position:relative;flex:1 1 118px;min-height:74px;border-radius:14px;overflow:hidden;border:1px solid #00000066;box-shadow:inset 0 0 0 1px #ffffff12}
+.art{position:absolute;inset:0;background:radial-gradient(circle at 77% 21%,#f8dfb0 0 7%,#f8dfb000 8.5%),linear-gradient(155deg,#1d3350,#0b1724 58%,#123033)}
+.moth{position:absolute;left:50%;top:48%;width:58px;height:40px;transform:translate(-50%,-50%)}
+.moth::before,.moth::after{content:"";position:absolute;top:0;width:28px;height:38px;opacity:.85;
+border-radius:64% 36% 58% 42%/72% 62% 38% 28%;background:linear-gradient(140deg,#f6e3bd,#c9a678)}
+.moth::before{left:0;transform:rotate(-16deg)}
+.moth::after{right:0;transform:rotate(16deg) scaleX(-1)}
+.win{position:absolute;left:0;right:0;bottom:0;height:44%;display:flex;align-items:center;justify-content:center;gap:16%;
+background:linear-gradient(180deg,#0000,#07060599);border-top:1px solid #ffffff14}
+.reel{width:clamp(24px,9vmin,36px);aspect-ratio:1;border-radius:50%;position:relative;
+background:repeating-conic-gradient(#ecdfc6 0 11deg,#8b7b64 11deg 22deg);
+box-shadow:0 0 0 3px #0e0c0b,0 0 0 4px #ffffff20}
+.reel::after{content:"";position:absolute;inset:36%;border-radius:50%;background:#171310}
+@keyframes sp{to{transform:rotate(360deg)}}
+.playing .reel{animation:sp 3.4s linear infinite}
+.playing .reel+.reel{animation-duration:2.6s;animation-direction:reverse}
+.meta{display:flex;align-items:center;gap:8px}
+h1{margin:0;font-size:clamp(15px,4.6vmin,20px);font-weight:650;letter-spacing:.01em}
+.meta p{margin:0;font-size:12px;color:#a3907c}
+.ico{margin-left:auto;width:40px;height:40px;border-radius:12px;border:1px solid #453a32;background:#241e1b;color:#e4c9a4;font-size:16px;cursor:pointer}
+.ico[aria-pressed=true]{color:#ff9d8a;border-color:#7d4034}
+.bar input[type=range]{-webkit-appearance:none;appearance:none;width:100%;height:20px;margin:0;background:transparent;cursor:pointer}
+input[type=range]::-webkit-slider-runnable-track{height:4px;border-radius:2px;background:linear-gradient(90deg,#eaa84e var(--p,30%),#4b3f36 var(--p,30%))}
+input[type=range]::-moz-range-track{height:4px;border-radius:2px;background:linear-gradient(90deg,#eaa84e var(--p,30%),#4b3f36 var(--p,30%))}
+input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:14px;height:14px;margin-top:-5px;border-radius:50%;background:#f8eeda;box-shadow:0 0 0 3px #eaa84e55}
+input[type=range]::-moz-range-thumb{width:14px;height:14px;border:0;border-radius:50%;background:#f8eeda;box-shadow:0 0 0 3px #eaa84e55}
+.times{display:flex;justify-content:space-between;font-size:11px;color:#8e7d6a;font-variant-numeric:tabular-nums}
+.transport{display:flex;gap:8px}
+.tbtn,.play{height:44px;border-radius:13px;border:1px solid #453a32;background:#241e1b;color:#f3e8d6;font-size:13px;cursor:pointer}
+.tbtn{width:46px}
+.play{flex:1;font-size:15px;font-weight:700;color:#2a1b0c;border-color:#f0bd77;background:linear-gradient(180deg,#eaa84e,#c9863a)}
+.tabs{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}
+.tabs button{height:38px;border-radius:11px;border:1px solid #453a32;background:#211c19;color:#c9b8a3;font-size:13px;cursor:pointer}
+.tabs button[aria-pressed=true]{background:#3b2e21;color:#ffd9a1;border-color:#8a6a3e}
+button:focus-visible,input:focus-visible{outline:2px solid #f8eeda;outline-offset:2px}
+.wing{position:absolute;left:0;right:0;bottom:0;z-index:4;display:flex;flex-direction:column;gap:8px;max-height:78%;padding:12px;
+border:1px solid #4d3f35;border-radius:18px;background:linear-gradient(180deg,#332b25,#1c1714);
+box-shadow:0 -12px 34px #000b;transform:translateY(calc(100% + 26px));transition:transform .34s cubic-bezier(.2,.8,.2,1)}
+.wing.up{transform:none}
+.whead{display:flex;align-items:center;gap:8px;font-size:11px;letter-spacing:.16em;text-transform:uppercase;color:#c8ab84}
+.x{margin-left:auto;display:none;width:32px;height:32px;place-items:center;border-radius:50%;border:1px solid #574638;background:#241e1b;color:#e8d6bb;font-size:12px;cursor:pointer}
+html[data-pose="closed-portrait"] .x{display:grid}
+.wbody{overflow:auto;min-height:0;padding-right:2px}
+.wbody p{margin:0 0 6px;line-height:1.55;color:#efe0c8}
+.wbody p:first-child{color:#ffd9a1}
+.wbody ul{list-style:none;margin:0;padding:0;display:grid;gap:6px}
+.row{width:100%;display:flex;align-items:center;gap:10px;padding:9px 10px;border:1px solid #3b312b;border-radius:12px;
+background:#241e1b;color:inherit;text-align:left;font:inherit;cursor:pointer}
+.row[aria-current]{border-color:#9a7137;background:#3a2c1e}
+.row .num{width:20px;font-size:12px;color:#c39258}
+.rt{flex:1;min-width:0}
+.rt b{display:block;font-size:14px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.rt small,.rd{font-size:12px;color:#a4917c}
+.shelf{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.card{display:grid;gap:3px;padding:9px;border:1px solid #3b312b;border-radius:14px;background:#241e1b;color:inherit;text-align:left;font:inherit;cursor:pointer}
+.card .cv{height:46px;border-radius:9px;background:linear-gradient(140deg,#2c4a4e,#0f1f2c)}
+.card:nth-child(2) .cv{background:linear-gradient(140deg,#5a3a2a,#2a1a16)}
+.card:nth-child(3) .cv{background:linear-gradient(140deg,#3a3a5e,#191a2c)}
+.card b{font-size:13px}
+.card small{font-size:11px;color:#a4917c}
+.card[aria-pressed=true]{border-color:#9a7137;background:#372a1d}
+html[data-pose="closed-landscape"] .deck{grid-template-columns:minmax(0,.95fr) minmax(0,1fr);max-width:840px}
+html[data-pose="open-landscape"] .deck{grid-template-columns:minmax(0,1fr) minmax(0,1.05fr);max-width:940px}
+html[data-pose="open-portrait"] .deck{grid-template-rows:minmax(0,1.3fr) minmax(0,.7fr)}
+html:not([data-pose="closed-portrait"]) .wing{position:relative;max-height:none;transform:none}
+html:is([data-pose="closed-landscape"],[data-pose="open-landscape"]) .deck{grid-template-rows:minmax(0,1fr)}
+.deck .tabs button,.deck .x{min-height:44px}.deck .x{width:44px}
+.wing[hidden]{display:none}
+@media(prefers-reduced-motion:reduce){*,*::before{transition:none!important;animation:none!important}}
+</style>
+</head>
+<body>
+<main class="deck">
+<section class="player" aria-label="Kassettenspieler">
+<header class="brand"><i class="led"></i><b>Nachtfalter</b><span class="tag">Seite A</span></header>
+<div class="shell" aria-hidden="true"><div class="art"><div class="moth"></div></div><div class="win"><i class="reel"></i><i class="reel"></i></div></div>
+<div class="meta"><div><h1 id="song"></h1><p id="artist"></p></div><button class="ico" id="heart" aria-label="Merken" aria-pressed="false">♡</button></div>
+<div class="bar"><input id="seek" type="range" min="0" max="221" value="65" aria-label="Position"><div class="times"><span id="time">1:05</span><span>3:41</span></div></div>
+<div class="transport"><button class="tbtn" id="prev" aria-label="Vorheriger Titel">◀◀</button><button class="play" id="play">Abspielen</button><button class="tbtn" id="next" aria-label="Nächster Titel">▶▶</button></div>
+<nav class="tabs" aria-label="B-Seite"><button data-tab="lyrics">Lyrics</button><button data-tab="queue">Queue</button><button data-tab="collections">Playlists</button></nav>
+</section>
+<aside id="wing" class="wing" aria-live="polite">
+<header class="whead"><span id="heading"></span><button class="x" id="close" aria-label="Schließen">×</button></header>
+<div id="inside" class="wbody"></div>
+</aside>
+</main>
+<script>
+const $=q=>document.querySelector(q);
+const tracks=[["Fenster im Wald","Iva Licht"],["Funkenspur","Morgenrot"],["Stille Flügel","Luna West"]];
+const lyrics=["Ruhig liegt das Licht am Fenster.","Leise fliegt die Nacht vorbei.","Noch ein letzter Ton im Dunkeln."];
+const collections=["Staub und Sternenlicht","Unterwegs um halb zwei","Lieder für Regen"];
+let index=0, active=null, playing=false, explicit=false, simulated=false;
+function pose(){
+  const land=innerWidth>innerHeight, open=land?innerHeight>=515:innerWidth>=545;
+  return (open?"open-":"closed-")+(land?"landscape":"portrait");
+}
+function setPose(value){document.documentElement.dataset.pose=value;drawPanel()}
+function drawPanel(){
+  const expanded=document.documentElement.dataset.pose!=="closed-portrait";
+  const shown=explicit?active:(expanded?"queue":null);
+  $("#wing").hidden=!shown;
+  $("#wing").classList.toggle("up",!!shown);
+  document.querySelectorAll("[data-tab]").forEach(b=>b.setAttribute("aria-pressed",b.dataset.tab===shown));
+  if(!shown)return;
+  $("#heading").textContent={lyrics:"Lyrics",queue:"Queue",collections:"Playlists"}[shown];
+  const body=$("#inside");body.replaceChildren();
+  if(shown==="lyrics"){
+    lyrics.forEach(line=>{const p=document.createElement("p");p.textContent=line;body.append(p)});
+    return;
+  }
+  const list=document.createElement("div");
+  list.className=shown==="queue"?"shelf-list":"shelf";
+  (shown==="queue"?tracks.map(t=>t.join(" · ")):collections).forEach((label,i)=>{
+    const row=document.createElement("button");
+    row.className=shown==="queue"?"row":"card";
+    if(shown==="queue"&&i===index)row.setAttribute("aria-current","true");
+    if(shown==="collections"){
+      const cover=document.createElement("span");cover.className="cv";row.append(cover);
+    }
+    const name=document.createElement("b");name.textContent=label;row.append(name);
+    row.onclick=()=>{if(shown==="collections")active="queue";choose(i)};
+    list.append(row);
+  });
+  body.append(list);
+}
+function position(){
+  const seek=$("#seek"),n=+seek.value;
+  $("#time").textContent=Math.floor(n/60)+":"+String(n%60).padStart(2,"0");
+  seek.style.setProperty("--p",100*n/seek.max+"%");
+}
+function choose(next,initial=false){
+  index=(next+tracks.length)%tracks.length;
+  [$("#song").textContent,$("#artist").textContent]=tracks[index];
+  $(".art").style.filter=["none","hue-rotate(35deg)","hue-rotate(-35deg)"][index];
+  if(!initial)$("#seek").value=0;
+  position();drawPanel();
+}
+$("#seek").oninput=position;
+$("#prev").onclick=()=>choose(index-1);
+$("#next").onclick=()=>choose(index+1);
+$("#play").onclick=()=>{
+  playing=!playing;document.body.classList.toggle("playing",playing);
+  $("#play").textContent=playing?"Pause":"Abspielen";
+};
+$("#heart").onclick=e=>{
+  const button=e.currentTarget,on=button.getAttribute("aria-pressed")==="true";
+  button.setAttribute("aria-pressed",String(!on));button.textContent=on?"♡":"♥";
+};
+$("#close").onclick=()=>{active=null;explicit=true;drawPanel()};
+document.querySelectorAll("[data-tab]").forEach(b=>b.onclick=()=>{
+  active=b.getAttribute("aria-pressed")==="true"?null:b.dataset.tab;
+  explicit=true;drawPanel();
+});
+window.addEventListener("message",e=>{
+  if(e.source!==window.parent||e.data?.type!=="duett:posture"||!/^(open|closed)-(portrait|landscape)$/.test(e.data.pose))return;
+  simulated=true;setPose(e.data.pose);
+});
+window.addEventListener("resize",()=>{if(!simulated)setPose(pose())});
+setPose(pose());choose(0,true);
+</script>
+</body>
+</html>

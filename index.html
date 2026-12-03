@@ -1,0 +1,141 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Musik Duett · Designwettbewerb</title>
+<link rel="icon" href="data:,">
+<style>
+*{box-sizing:border-box}body{margin:0;background:#13171d;color:#eef0f3;font:15px/1.45 system-ui,sans-serif}
+header{margin:auto;max-width:1220px;padding:24px clamp(14px,4vw,48px) 15px;display:grid;gap:14px}
+h1{font-size:clamp(23px,5vw,36px);line-height:1.04;margin:0;letter-spacing:-.05em}
+.tools{display:flex;flex-wrap:wrap;gap:10px;align-items:end}label{display:grid;gap:4px;color:#c1c8d3;font-size:12px}
+select,a{color:inherit}select,.pop{min-height:44px;background:#232c38;border:1px solid #576172;border-radius:8px;color:#fff;padding:0 12px;font:inherit}
+.pop{display:inline-grid;place-items:center;text-decoration:none}.hint{margin:0;color:#aab5c5}
+[hidden]{display:none!important}
+main{width:calc(100% - 24px);max-width:1150px;margin:0 auto 20px;display:grid;justify-items:center}
+#stage{position:relative;overflow:hidden;border:1px solid #526073;border-radius:16px;background:#0c1015}
+iframe{position:absolute;inset:0;border:0;background:#141a22}
+:focus-visible{outline:2px solid #a6d9fc;outline-offset:3px}
+</style>
+</head>
+<body>
+<header>
+<h1>Musik Duett</h1>
+<div class="tools">
+<label>Entwurf<select id="entry"></select></label>
+<label>Version<select id="version">
+<option value="v2">V2 · Überarbeitet</option>
+<option value="v1">V1 · Original</option>
+</select></label>
+<label>Geräteansicht<select id="pose">
+<option value="auto">Automatisch</option>
+<option value="closed-portrait">Geschlossen · hochkant</option>
+<option value="open-landscape">Geöffnet · quer</option>
+<option value="open-portrait">Geöffnet · hochkant</option>
+<option value="closed-landscape">Geschlossen · quer</option>
+<optgroup id="gatefold-poses" label="Gatefold" hidden disabled>
+<option value="book">Buch · halb offen</option>
+<option value="tabletop">Tisch · halb offen</option>
+<option value="tent">Zelt · aufgestellt</option>
+</optgroup>
+</select></label>
+<a id="pop" class="pop" target="_blank" rel="noopener">Vollbild öffnen</a>
+</div>
+<p id="hint" class="hint">Wähle V1 oder V2 und vergleiche den Entwurf bei gleicher Geräteansicht. Automatisch folgt deinem Display.</p>
+</header>
+<main id="viewer"><div id="stage"><iframe id="preview" title="Aktueller Designentwurf" sandbox="allow-scripts"></iframe></div></main>
+<script>
+const entries = [
+  ["codex", "Nachtarchiv · Codex"],
+  ["vibe", "Nadel & Rille · Vibe"],
+  ["agy", "Tonband · Agy"],
+  ["deepcode", "Die Kassette · DeepCode"],
+  ["pi", "Nachtfalter · Pi"],
+  ["gatefold", "Gatefold · iCloud-Entwurf"]
+];
+const dimensions = {
+  "closed-portrait": [390, 844], "closed-landscape": [844, 390],
+  "open-portrait": [614, 820], "open-landscape": [850, 620],
+  "book": [951, 669], "tabletop": [669, 951], "tent": [678, 466]
+};
+const gatefoldPostures = {
+  "closed-portrait": "outer", "closed-landscape": "outer-land",
+  "open-portrait": "inner-portrait", "open-landscape": "inner",
+  "book": "book", "tabletop": "tabletop", "tent": "tent"
+};
+const extraPostures = ["book", "tabletop", "tent"];
+const entry = document.querySelector("#entry");
+const pose = document.querySelector("#pose");
+const version = document.querySelector("#version");
+const viewer = document.querySelector("#viewer");
+const stage = document.querySelector("#stage");
+const frame = document.querySelector("#preview");
+const pop = document.querySelector("#pop");
+const hint = document.querySelector("#hint");
+const versionHint = hint.textContent;
+const gatefoldOptions = document.querySelector("#gatefold-poses");
+for (const [id, name] of entries) entry.add(new Option(name, id));
+const query = new URLSearchParams(location.search);
+if (entries.some(([id]) => id === query.get("entwurf"))) entry.value = query.get("entwurf");
+if (["v1", "v2"].includes(query.get("version"))) version.value = query.get("version");
+if (Object.hasOwn(dimensions, query.get("ansicht"))) pose.value = query.get("ansicht");
+
+function rememberSelection() {
+  if (!["http:", "https:"].includes(location.protocol)) return;
+  const url = new URL(location.href);
+  url.searchParams.set("entwurf", entry.value);
+  if (entry.value === "gatefold") url.searchParams.delete("version");
+  else url.searchParams.set("version", version.value);
+  if (pose.value === "auto") url.searchParams.delete("ansicht");
+  else url.searchParams.set("ansicht", pose.value);
+  history.replaceState(null, "", url);
+}
+
+function resize() {
+  const capacity = viewer.clientWidth;
+  const landscape = window.innerWidth > window.innerHeight;
+  const large = landscape ? window.innerHeight >= 515 && capacity >= 680 : capacity >= 545;
+  const active = pose.value === "auto"
+    ? (large ? "open-" : "closed-") + (landscape ? "landscape" : "portrait")
+    : pose.value;
+  const [idealWidth, idealHeight] = dimensions[active];
+  const width = Math.min(idealWidth, capacity - 2);
+  stage.style.width = `${width + 2}px`;
+  stage.style.height = `${idealHeight + 2}px`;
+  frame.style.width = `${width}px`;
+  frame.style.height = `${idealHeight}px`;
+  frame.contentWindow.postMessage({type:"duett:posture",pose:active},"*");
+  if (entry.value === "gatefold") {
+    const manual = pose.value === "auto" ? "" : `&pose=${gatefoldPostures[pose.value]}`;
+    pop.href = `imports/musik-duett-gatefold.html?sim=0&np=1&paused=1${manual}`;
+  }
+}
+function selectEntry() {
+  const gatefold = entry.value === "gatefold";
+  version.disabled = gatefold;
+  gatefoldOptions.hidden = !gatefold;
+  gatefoldOptions.disabled = !gatefold;
+  if (!gatefold && extraPostures.includes(pose.value)) pose.value = "auto";
+  hint.textContent = gatefold
+    ? "Gatefold hat eine eigene Version. Unter Geräteansicht gibt es zusätzlich Buch, Tisch und Zelt."
+    : versionHint;
+  const path = gatefold
+    ? "imports/musik-duett-gatefold.html?sim=0&np=1&paused=1"
+    : `entries/${version.value === "v2" ? "v2/" : ""}${entry.value}.html`;
+  frame.src = path;
+  pop.href = path;
+  resize();
+  rememberSelection();
+}
+entry.addEventListener("change",selectEntry);
+version.addEventListener("change",selectEntry);
+pose.addEventListener("change",()=>{ resize(); rememberSelection(); });
+frame.addEventListener("load",resize);
+new ResizeObserver(resize).observe(viewer);
+window.addEventListener("resize",resize);
+selectEntry();
+resize();
+</script>
+</body>
+</html>

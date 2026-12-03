@@ -1,0 +1,306 @@
+<!doctype html>
+<html lang="de" data-pose="closed-portrait">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Nachtfalter V2 · Klappkassette</title>
+<style>
+*{box-sizing:border-box}
+html,body{height:100%}
+body{margin:0;padding:10px;display:grid;place-items:center;overflow:hidden;
+background:radial-gradient(115% 95% at 50% -10%,#3a2d22,#0b0908 70%);
+color:#f3e8d6;font:15px/1.45 system-ui,-apple-system,"Segoe UI",sans-serif;-webkit-font-smoothing:antialiased}
+.deck{position:relative;width:100%;max-width:560px;height:100%;max-height:820px;display:grid;gap:10px;grid-template-rows:minmax(0,1fr)}
+.player{display:flex;flex-direction:column;gap:9px;min-height:0;padding:12px;border:1px solid #3d332c;border-radius:20px;
+background:linear-gradient(180deg,#2d2622,#191514);box-shadow:0 18px 40px #0009}
+.brand{display:flex;align-items:center;gap:8px;font-size:10px;letter-spacing:.18em;text-transform:uppercase;color:#a3907c}
+.brand b{color:#dcc7a8;font-weight:600}
+.brand .tag{margin-left:auto;letter-spacing:.1em;opacity:.8}
+.led{width:7px;height:7px;border-radius:50%;background:#6a5b4c;box-shadow:0 0 0 2px #00000055}
+.playing .led{background:#f0b45f;box-shadow:0 0 8px #f0b45f}
+.shell{position:relative;flex:1 1 130px;min-height:88px;border-radius:14px;overflow:hidden;border:1px solid #00000066;box-shadow:inset 0 0 0 1px #ffffff12;--p:.29;cursor:grab;touch-action:none;user-select:none;transition:border-color .2s,box-shadow .2s}
+.shell:active,body.scrubbing .shell{cursor:grabbing}
+.shell:focus-visible{outline:2px solid #f8eeda;outline-offset:3px}
+body.scrubbing .shell{border-color:#c99a5a;box-shadow:inset 0 0 0 1px #f0b45f66,0 0 0 3px #eaa84e22,0 0 22px #eaa84e2e}
+.art{position:absolute;inset:0;background:radial-gradient(circle at 77% 21%,#f8dfb0 0 7%,#f8dfb000 8.5%),linear-gradient(155deg,#1d3350,#0b1724 58%,#123033)}
+.moth{position:absolute;left:50%;top:46%;width:clamp(58px,13vmin,96px);aspect-ratio:1.45;transform:translate(-50%,-50%)}
+.moth::before,.moth::after{content:"";position:absolute;top:0;width:50%;height:96%;opacity:.85;
+border-radius:64% 36% 58% 42%/72% 62% 38% 28%;background:linear-gradient(140deg,#f6e3bd,#c9a678)}
+.moth::before{left:0;transform:rotate(-16deg)}
+.moth::after{right:0;transform:rotate(16deg) scaleX(-1)}
+.win{position:absolute;left:0;right:0;bottom:0;height:48%;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;padding-top:4px;
+background:linear-gradient(180deg,#0000,#07060599);border-top:1px solid #ffffff14}
+.reels{display:flex;align-items:center;justify-content:center;gap:clamp(20px,8vw,36px);width:100%}
+.tape{position:relative;width:clamp(74px,40%,116px);height:2px;border-radius:1px;background:linear-gradient(90deg,#7c6244,#d3b184 48%,#7c6244)}
+.tape .mark{position:absolute;left:calc(var(--p,0)*100%);top:50%;width:5px;height:8px;border-radius:2px;background:#ffc978;box-shadow:0 0 5px #f0b45f;transform:translate(-50%,-50%)}
+.cue{font-size:8px;line-height:1;letter-spacing:.13em;text-transform:uppercase;color:#c8ab8499;white-space:nowrap}
+body.scrubbing .cue{color:#ffd9a1}
+.reel{width:clamp(24px,9vmin,36px);aspect-ratio:1;border-radius:50%;position:relative;
+background:repeating-conic-gradient(#ecdfc6 0 11deg,#8b7b64 11deg 22deg);
+box-shadow:0 0 0 3px #0e0c0b,0 0 0 4px #ffffff20}
+.reel::before{content:"";position:absolute;border-radius:50%;background:#171310;box-shadow:0 0 0 1px #0009,inset 0 0 5px #000}
+#reelA::before{inset:calc(25% + var(--p,0)*43%)}
+#reelB::before{inset:calc(68% - var(--p,0)*43%)}
+.reel::after{content:"";position:absolute;inset:36%;border-radius:50%;background:#171310}
+@keyframes sp{to{transform:rotate(360deg)}}
+.playing .reel{animation:sp 3.4s linear infinite}
+.playing .reel+.reel{animation-duration:2.6s;animation-direction:reverse}
+.meta{display:flex;align-items:center;gap:8px}
+h1{margin:0;font-size:clamp(15px,4.6vmin,20px);font-weight:650;letter-spacing:.01em}
+.meta p{margin:0;font-size:12px;color:#a3907c}
+.ico{margin-left:auto;width:40px;height:40px;border-radius:12px;border:1px solid #453a32;background:#241e1b;color:#e4c9a4;font-size:16px;cursor:pointer}
+.ico[aria-pressed=true]{color:#ff9d8a;border-color:#7d4034}
+.bar input[type=range]{-webkit-appearance:none;appearance:none;width:100%;height:20px;margin:0;background:transparent;cursor:pointer}
+input[type=range]::-webkit-slider-runnable-track{height:4px;border-radius:2px;background:linear-gradient(90deg,#eaa84e var(--p,30%),#4b3f36 var(--p,30%))}
+input[type=range]::-moz-range-track{height:4px;border-radius:2px;background:linear-gradient(90deg,#eaa84e var(--p,30%),#4b3f36 var(--p,30%))}
+input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:14px;height:14px;margin-top:-5px;border-radius:50%;background:#f8eeda;box-shadow:0 0 0 3px #eaa84e55}
+input[type=range]::-moz-range-thumb{width:14px;height:14px;border:0;border-radius:50%;background:#f8eeda;box-shadow:0 0 0 3px #eaa84e55}
+.times{display:flex;justify-content:space-between;font-size:11px;color:#8e7d6a;font-variant-numeric:tabular-nums}
+.transport{display:flex;gap:8px}
+.tbtn,.play{height:44px;border-radius:13px;border:1px solid #453a32;background:#241e1b;color:#f3e8d6;font-size:13px;cursor:pointer}
+.tbtn{width:46px}
+.play{flex:1;font-size:15px;font-weight:700;color:#2a1b0c;border-color:#f0bd77;background:linear-gradient(180deg,#eaa84e,#c9863a)}
+.tabs{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}
+.tabs button{height:38px;border-radius:11px;border:1px solid #453a32;background:#211c19;color:#c9b8a3;font-size:13px;cursor:pointer}
+.tabs button[aria-pressed=true]{background:#3b2e21;color:#ffd9a1;border-color:#8a6a3e}
+button:focus-visible,input:focus-visible{outline:2px solid #f8eeda;outline-offset:2px}
+.wing{position:absolute;left:0;right:0;bottom:0;z-index:4;display:flex;flex-direction:column;gap:8px;max-height:78%;padding:12px;
+border:1px solid #4d3f35;border-radius:18px;background:linear-gradient(180deg,#332b25,#1c1714);
+box-shadow:0 -12px 34px #000b;transform:translateY(calc(100% + 26px));transition:transform .34s cubic-bezier(.2,.8,.2,1)}
+.wing.up{transform:none}
+.whead{display:flex;align-items:center;gap:6px;font-size:11px;letter-spacing:.16em;text-transform:uppercase;color:#c8ab84;min-height:32px}
+.wsub{min-width:0;font-size:11px;letter-spacing:.01em;text-transform:none;color:#a3907c;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#heading{white-space:nowrap}
+.x{margin-left:auto;display:none;width:32px;height:32px;place-items:center;border-radius:50%;border:1px solid #574638;background:#241e1b;color:#e8d6bb;font-size:12px;cursor:pointer}
+html[data-pose="closed-portrait"] .x{display:grid}
+.wbody{flex:1 1 auto;overflow:auto;min-height:0;padding-right:2px}
+.wbody p{margin:0 0 6px;line-height:1.55;color:#efe0c8}
+.wbody p:first-child{color:#ffd9a1}
+.lyric{position:relative;padding-left:13px;color:#8e7d6a!important;transition:color .2s}
+.lyric::before{content:"";position:absolute;left:0;top:.45em;bottom:.45em;width:2px;border-radius:2px;background:#4a3d32}
+.lyric[aria-current=true]{color:#ffe0b0!important;font-weight:600}
+.lyric[aria-current=true]::before{background:#f0b45f;box-shadow:0 0 7px #f0b45f}
+.back{display:inline-flex;align-items:center;gap:6px;min-height:38px;margin:0 0 8px;padding:0 11px;border:1px solid #4a3d32;border-radius:10px;background:#241e1b;color:#e4c9a4;font:inherit;font-size:12px;cursor:pointer}
+.pdetail{display:grid;gap:5px}
+.pintro{margin:0 0 5px!important;color:#a3907c!important;font-size:12px}
+.psel{margin:0!important;font-size:12px;color:#ffd9a1!important}
+.wbody ul{list-style:none;margin:0;padding:0;display:grid;gap:6px}
+.row{width:100%;display:flex;align-items:center;gap:10px;padding:9px 10px;border:1px solid #3b312b;border-radius:12px;
+background:#241e1b;color:inherit;text-align:left;font:inherit;cursor:pointer}
+.row[aria-current]{border-color:#9a7137;background:#3a2c1e}
+.row .num{width:20px;font-size:12px;color:#c39258}
+.rt{flex:1;min-width:0}
+.rt b{display:block;font-size:14px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.rt small,.rd{font-size:12px;color:#a4917c}
+.shelf{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.card{display:grid;gap:3px;padding:9px;border:1px solid #3b312b;border-radius:14px;background:#241e1b;color:inherit;text-align:left;font:inherit;cursor:pointer}
+.card .cv{height:46px;border-radius:9px;background:linear-gradient(140deg,#2c4a4e,#0f1f2c)}
+.card:nth-child(2) .cv{background:linear-gradient(140deg,#5a3a2a,#2a1a16)}
+.card:nth-child(3) .cv{background:linear-gradient(140deg,#3a3a5e,#191a2c)}
+.card b{font-size:13px}
+.card small{font-size:11px;color:#a4917c}
+.card[aria-pressed=true]{border-color:#9a7137;background:#372a1d}
+html[data-pose="closed-landscape"] .deck{grid-template-columns:minmax(0,.95fr) minmax(0,1fr);max-width:840px}
+html[data-pose="open-landscape"] .deck{grid-template-columns:minmax(0,1.03fr) 17px minmax(0,.92fr);max-width:940px}
+html[data-pose="open-portrait"] .deck{grid-template-rows:minmax(0,1.22fr) 15px minmax(0,.78fr);grid-template-columns:minmax(0,1fr)}
+.fold{display:none;position:relative;overflow:hidden;border-radius:9px;background:linear-gradient(180deg,#0b0908,#2b241f 48%,#0b0908);box-shadow:inset 0 0 10px #000}
+.fold span{position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);font-size:8px;letter-spacing:.28em;text-transform:uppercase;color:#6d5b49}
+html[data-pose="open-landscape"] .fold{display:block}
+html[data-pose="open-landscape"] .fold span{transform:translate(-50%,-50%) rotate(-90deg)}
+html[data-pose="open-portrait"] .fold{display:block;background:linear-gradient(90deg,#0b0908,#2b241f 48%,#0b0908)}
+html[data-pose="open-landscape"] .deck:not(.has-wing),html[data-pose="closed-landscape"] .deck:not(.has-wing){grid-template-columns:minmax(0,1fr);max-width:560px}
+html[data-pose="open-landscape"] .deck:not(.has-wing) .fold,html[data-pose="open-portrait"] .deck:not(.has-wing) .fold{display:none}
+html[data-pose="open-portrait"] .deck:not(.has-wing){grid-template-rows:minmax(0,1fr)}
+html:not([data-pose="closed-portrait"]) .wing{position:relative;max-height:none;transform:none}
+html:is([data-pose="closed-landscape"],[data-pose="open-landscape"]) .deck{grid-template-rows:minmax(0,1fr)}
+.deck .tabs button,.deck .x{min-height:44px}.deck .x{width:44px}
+.wing[hidden]{display:none}
+@media(prefers-reduced-motion:reduce){*,*::before{transition:none!important;animation:none!important}.reel{transform:none!important}}
+</style>
+</head>
+<body>
+<main class="deck">
+<section class="player" aria-label="Kassettenspieler">
+<header class="brand"><i class="led"></i><b>Nachtfalter</b><span class="tag" id="bandState">Band · 1:05</span></header>
+<div class="shell" id="band" role="slider" tabindex="0" aria-label="Bandspur – ziehen oder Pfeiltasten zum Spulen" aria-valuemin="0" aria-valuemax="221" aria-valuenow="65" aria-valuetext="1:05 von 3:41">
+<div class="art" aria-hidden="true"><div class="moth"></div></div>
+<div class="win" aria-hidden="true"><div class="reels"><i class="reel" id="reelA"></i><i class="reel" id="reelB"></i></div><span class="tape"><i class="mark"></i></span><span class="cue" id="bandHint">◀ ziehen · spulen ▶</span></div>
+</div>
+<div class="meta"><div><h1 id="song"></h1><p id="artist"></p></div><button class="ico" id="heart" aria-label="Merken" aria-pressed="false">♡</button></div>
+<div class="bar"><input id="seek" type="range" min="0" max="221" value="65" aria-label="Position"><div class="times"><span id="time">1:05</span><span id="dur">3:41</span></div></div>
+<div class="transport"><button class="tbtn" id="prev" aria-label="Vorheriger Titel">◀◀</button><button class="play" id="play">Abspielen</button><button class="tbtn" id="next" aria-label="Nächster Titel">▶▶</button></div>
+<nav class="tabs" aria-label="B-Seite"><button data-tab="lyrics">Lyrics</button><button data-tab="queue">Queue</button><button data-tab="collections">Playlists</button></nav>
+</section>
+<div class="fold" aria-hidden="true"><span>Falz</span></div>
+<aside id="wing" class="wing" aria-live="polite">
+<header class="whead"><span id="heading"></span><span id="sub" class="wsub"></span><button class="x" id="close" aria-label="Schließen">×</button></header>
+<div id="inside" class="wbody"></div>
+</aside>
+</main>
+<script>
+const $=q=>document.querySelector(q), $$=q=>[...document.querySelectorAll(q)];
+const tracks=[
+ {title:"Fenster im Wald",artist:"Iva Licht",album:"Nachtfalter",d:221,hue:"none",lyrics:[
+  {at:0,txt:"Ruhig liegt das Licht am Fenster."},{at:27,txt:"Leise fliegt die Nacht vorbei."},
+  {at:61,txt:"Noch ein letzter Ton im Dunkeln."},{at:97,txt:"Und der Wald atmet mit."},
+  {at:139,txt:"Zwei Spulen, ein gemeinsamer Takt."},{at:181,txt:"Bis der Morgen das Band löst."}]},
+ {title:"Funkenspur",artist:"Morgenrot",album:"B-Seite",d:198,hue:"hue-rotate(35deg)",lyrics:[
+  {at:0,txt:"Ein Funke springt auf nasse Gleise."},{at:24,txt:"Die Stadt zählt ihre Lichter."},
+  {at:58,txt:"Wir folgen keiner Karte."},{at:104,txt:"Nur dem Summen der Spulen."},
+  {at:152,txt:"Und dem Wind im offenen Fenster."}]},
+ {title:"Stille Flügel",artist:"Luna West",album:"Fensterlicht",d:245,hue:"hue-rotate(-35deg)",lyrics:[
+  {at:0,txt:"Stille Flügel über dem Dach."},{at:35,txt:"Der Mond hält kurz den Atem an."},
+  {at:82,txt:"Jeder Ton ein kleiner Abschied."},{at:126,txt:"Jeder Abschied bleibt noch hier."},
+  {at:178,txt:"Bis das Band zur Ruhe kommt."},{at:216,txt:"Dann öffnet sich der Morgen."}]}
+];
+const collections=[
+ {name:"Staub und Sternenlicht",desc:"Späte Kassetten für lange Fahrten",ids:[0,2]},
+ {name:"Unterwegs um halb zwei",desc:"Eine Hand am Band, eine am Fenster",ids:[1,0,2]},
+ {name:"Lieder für Regen",desc:"Leise Töne, die nicht nass werden",ids:[2,1]}
+];
+let index=0,active=null,playing=false,explicit=false,simulated=false,collection=null,drag=null;
+const fmt=s=>{s=Math.max(0,Math.round(s));return Math.floor(s/60)+":"+String(s%60).padStart(2,"0")};
+function pose(){
+  const land=innerWidth>innerHeight, open=land?innerHeight>=515:innerWidth>=545;
+  return (open?"open-":"closed-")+(land?"landscape":"portrait");
+}
+function setPose(value){document.documentElement.dataset.pose=value;drawPanel()}
+function setProgress(value){
+  const t=tracks[index],seek=$("#seek"),n=Math.max(0,Math.min(t.d,Math.round(value)));
+  seek.max=t.d;seek.value=n;
+  const p=n/t.d;
+  $("#time").textContent=fmt(n);$("#dur").textContent=fmt(t.d);
+  seek.style.setProperty("--p",100*p+"%");
+  const band=$("#band");band.style.setProperty("--p",p);
+  band.setAttribute("aria-valuemax",t.d);band.setAttribute("aria-valuenow",n);
+  band.setAttribute("aria-valuetext",fmt(n)+" von "+fmt(t.d));
+  $$(".reel").forEach((r,i)=>r.style.transform="rotate("+((i?-1:1)*n*2.2)+"deg)");
+  $("#bandState").textContent=(drag?"Spult · ":playing?"Läuft · ":"Band · ")+fmt(n);
+  let current=0;t.lyrics.forEach((line,i)=>{if(n>=line.at)current=i});
+  $$("[data-lyric]").forEach(el=>el.setAttribute("aria-current",+el.dataset.lyric===current?"true":"false"));
+}
+function position(){setProgress(+$("#seek").value)}
+function drawPanel(){
+  const expanded=document.documentElement.dataset.pose!=="closed-portrait";
+  const shown=explicit?active:(expanded?"queue":null);
+  const wing=$("#wing"),body=$("#inside"),top=body.scrollTop;
+  wing.hidden=!shown;wing.classList.toggle("up",!!shown);
+  document.querySelector(".deck").classList.toggle("has-wing",!!shown);
+  $$("[data-tab]").forEach(b=>b.setAttribute("aria-pressed",b.dataset.tab===shown));
+  if(!shown){body.replaceChildren();return}
+  const t=tracks[index];
+  const titles={lyrics:"Lyrics",queue:"Queue",collections:"Playlists"};
+  $("#heading").textContent=titles[shown];
+  $("#sub").textContent=shown==="lyrics"?t.title+" · "+t.artist:shown==="queue"?"B-Seite · "+tracks.length+" Titel":collection===null?"Eigene Sammlungen":collections[collection].name;
+  body.replaceChildren();
+  if(shown==="lyrics"){
+    t.lyrics.forEach((line,i)=>{const p=document.createElement("p");p.className="lyric";p.dataset.lyric=i;p.textContent=line.txt;body.append(p)});
+    position();body.scrollTop=top;return;
+  }
+  if(shown==="queue"){
+    const list=document.createElement("div");list.className="shelf-list";
+    tracks.forEach((tr,i)=>{
+      const row=document.createElement("button");row.type="button";row.className="row";
+      if(i===index)row.setAttribute("aria-current","true");
+      const num=document.createElement("span");num.className="num";num.textContent=String(i+1).padStart(2,"0");
+      const rt=document.createElement("span");rt.className="rt";
+      const b=document.createElement("b");b.textContent=tr.title;
+      const small=document.createElement("small");small.textContent=tr.artist+" · "+tr.album;
+      rt.append(b,small);
+      const rd=document.createElement("span");rd.className="rd";rd.textContent=fmt(tr.d);
+      row.append(num,rt,rd);row.onclick=()=>choose(i);list.append(row);
+    });
+    body.append(list);body.scrollTop=top;return;
+  }
+  if(collection===null){
+    const shelf=document.createElement("div");shelf.className="shelf";
+    collections.forEach((c,i)=>{
+      const card=document.createElement("button");card.type="button";card.className="card";
+      const cv=document.createElement("span");cv.className="cv";
+      const b=document.createElement("b");b.textContent=c.name;
+      const small=document.createElement("small");small.textContent=c.ids.length+" Titel · "+c.desc;
+      card.append(cv,b,small);card.onclick=()=>{collection=i;drawPanel()};shelf.append(card);
+    });
+    body.append(shelf);body.scrollTop=top;return;
+  }
+  const c=collections[collection];
+  const back=document.createElement("button");back.type="button";back.className="back";back.textContent="‹ Sammlungen";
+  back.onclick=()=>{collection=null;drawPanel()};
+  const intro=document.createElement("p");intro.className="pintro";intro.textContent=c.desc+" · "+c.ids.length+" Titel";
+  const list=document.createElement("div");list.className="pdetail";
+  c.ids.forEach(id=>{
+    const tr=tracks[id],row=document.createElement("button");row.type="button";row.className="row";
+    if(id===index)row.setAttribute("aria-current","true");
+    const num=document.createElement("span");num.className="num";num.textContent=fmt(tr.d);
+    const rt=document.createElement("span");rt.className="rt";
+    const b=document.createElement("b");b.textContent=tr.title;
+    const small=document.createElement("small");small.textContent=tr.artist+" · "+tr.album;
+    rt.append(b,small);row.append(num,rt);
+    row.onclick=()=>choose(id);list.append(row);
+  });
+  body.append(back,intro,list);body.scrollTop=top;
+}
+function choose(next,initial=false){
+  index=(next+tracks.length)%tracks.length;
+  const t=tracks[index];
+  $("#song").textContent=t.title;$("#artist").textContent=t.artist;
+  $(".art").style.filter=t.hue;
+  setProgress(initial?65:0);drawPanel();
+}
+$("#seek").oninput=()=>setProgress(+$("#seek").value);
+$("#prev").onclick=()=>choose(index-1);
+$("#next").onclick=()=>choose(index+1);
+$("#play").onclick=()=>{
+  playing=!playing;document.body.classList.toggle("playing",playing);
+  $("#play").textContent=playing?"Pause":"Abspielen";setProgress(+$("#seek").value);
+};
+$("#heart").onclick=e=>{
+  const button=e.currentTarget,on=button.getAttribute("aria-pressed")==="true";
+  button.setAttribute("aria-pressed",String(!on));button.textContent=on?"♡":"♥";
+};
+$("#close").onclick=()=>{active=null;explicit=true;collection=null;drawPanel()};
+$$("[data-tab]").forEach(b=>b.onclick=()=>{
+  const same=b.getAttribute("aria-pressed")==="true";
+  active=same?null:b.dataset.tab;explicit=true;
+  if(active==="collections")collection=null;
+  drawPanel();
+});
+const band=$("#band");
+function endDrag(){
+  if(!drag)return;
+  drag=null;document.body.classList.remove("scrubbing");
+  $("#bandHint").textContent="◀ ziehen · spulen ▶";
+  setProgress(+$("#seek").value);
+}
+band.addEventListener("pointerdown",e=>{
+  if(e.pointerType==="mouse"&&e.button!==0)return;
+  drag={x:e.clientX,v:+$("#seek").value};
+  try{band.setPointerCapture(e.pointerId)}catch(_){}
+  document.body.classList.add("scrubbing");$("#bandHint").textContent="Spult · Bandzug";
+  band.focus({preventScroll:true});setProgress(drag.v);e.preventDefault();
+});
+band.addEventListener("pointermove",e=>{
+  if(!drag)return;
+  const span=Math.max(180,band.clientWidth);
+  setProgress(drag.v+(e.clientX-drag.x)/span*tracks[index].d);
+});
+band.addEventListener("pointerup",endDrag);
+band.addEventListener("pointercancel",endDrag);
+band.addEventListener("keydown",e=>{
+  const step=e.shiftKey?15:5,seek=$("#seek"),t=tracks[index];
+  if(e.key==="ArrowRight"||e.key==="ArrowUp"){setProgress(+seek.value+step);e.preventDefault()}
+  else if(e.key==="ArrowLeft"||e.key==="ArrowDown"){setProgress(+seek.value-step);e.preventDefault()}
+  else if(e.key==="Home"){setProgress(0);e.preventDefault()}
+  else if(e.key==="End"){setProgress(t.d);e.preventDefault()}
+  else if(e.key==="PageUp"){setProgress(+seek.value+20);e.preventDefault()}
+  else if(e.key==="PageDown"){setProgress(+seek.value-20);e.preventDefault()}
+});
+window.addEventListener("message",e=>{
+  if(e.source!==window.parent||e.data?.type!=="duett:posture"||!/^(open|closed)-(portrait|landscape)$/.test(e.data.pose))return;
+  simulated=true;setPose(e.data.pose);
+});
+window.addEventListener("resize",()=>{if(!simulated)setPose(pose())});
+setPose(pose());choose(0,true);
+</script>
+</body>
+</html>
